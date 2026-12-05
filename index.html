@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="shortcut icon" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('blogina_theme_v1') || localStorage.getItem('moonstar_theme_v1');
+          if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+        } catch (e) {}
+      })();
+    </script>
+    <title>Blogina — MoonStar Aquascaping Community &amp; Planted Tank Blog</title>
+    <meta
+      name="description"
+      content="Blogina is the official Aquascaping Community Blog for MoonStar Cart Aqua. Read low-tech planted tank journals, miniature bowl lotus guides, algae Q&A, and share your own aquascape."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Blogina — Aquascaping Community &amp; Plant Care Blog" />
+    <meta
+      property="og:description"
+      content="Share your planted tank journal, explore Indian tap-water plant guides, and connect with aquascapers across India, Dubai &amp; Qatar."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-gradient-to-br from-[#EAF5F1] via-[#F4FAF8] to-[#E5F1F6] text-[#11221B] antialiased selection:bg-[#0D5C46]/15 selection:text-[#0D5C46]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
