@@ -60,7 +60,7 @@ export default function Navbar({ onOpenCompose }) {
         </Link>
 
         {/* Desktop Liquid Pill Nav */}
-        <nav className="hidden lg:flex items-center gap-1.5 rounded-2xl neu-inset p-1.5">
+        <nav className="hidden lg:flex items-center gap-1 rounded-2xl neu-inset p-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = item.match(location.pathname);
@@ -68,13 +68,13 @@ export default function Navbar({ onOpenCompose }) {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+                className={`whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition ${
                   active
                     ? 'neu-btn-primary text-white shadow-sm'
                     : 'text-[#355246] hover:bg-white/60 hover:text-[#0B3B2E]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{item.label}</span>
                 {item.badge ? (
                   <span
@@ -117,10 +117,10 @@ export default function Navbar({ onOpenCompose }) {
           <Link
             to="/account"
             title="Switch or edit your Persona"
-            className="neu-btn hidden md:inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#0B3B2E]"
+            className="neu-btn hidden xl:inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#0B3B2E] whitespace-nowrap"
           >
             <span>{myPersona.avatarEmoji}</span>
-            <span className="max-w-[90px] truncate">{myPersona.name}</span>
+            <span>{myPersona.name}</span>
           </Link>
 
           <button

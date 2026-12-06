@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { HashRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { HashRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { BlogProvider, useBlog } from './context/BlogContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -30,6 +30,11 @@ function ToastBanner() {
 function AppShell() {
   const [composeState, setComposeState] = useState({ open: false, mode: 'post' });
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname]);
 
   const openCompose = (mode = 'post') => setComposeState({ open: true, mode });
 

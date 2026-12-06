@@ -329,7 +329,7 @@ export default function HomePage({ onOpenCompose }) {
             </div>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {filteredPosts.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}

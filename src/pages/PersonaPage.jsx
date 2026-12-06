@@ -57,7 +57,7 @@ export default function PersonaPage({ onOpenCompose }) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
       {/* Creator Switcher Strip (Explore Personas) */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex flex-wrap items-center gap-2 pb-1">
         <span className="shrink-0 text-[11px] font-extrabold uppercase tracking-wider text-[#587266]">
           Switch Persona:
         </span>
@@ -79,7 +79,7 @@ export default function PersonaPage({ onOpenCompose }) {
 
       {/* Facebook-style Cover + Persona Card */}
       <section className="overflow-hidden rounded-3xl neu-surface">
-        <div className="h-32 sm:h-44 bg-gradient-to-r from-[#0B3B2E] via-[#0D9488] to-[#0284C7] relative p-5 flex items-start justify-between text-white">
+        <div className="relative z-0 h-28 sm:h-40 bg-gradient-to-r from-[#0B3B2E] via-[#0D9488] to-[#0284C7] p-4 sm:p-5 flex items-start justify-between gap-2 text-white">
           <span className="rounded-full bg-black/35 px-3 py-1 text-[11px] font-extrabold backdrop-blur-md">
             @{persona.handle} · {persona.badge}
           </span>
@@ -88,13 +88,13 @@ export default function PersonaPage({ onOpenCompose }) {
           </span>
         </div>
 
-        <div className="px-5 pb-6 sm:px-8 space-y-4">
-          <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
+        <div className="relative z-10 px-5 pb-6 sm:px-8 space-y-4">
+          <div className="-mt-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="flex items-end gap-4">
-              <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white text-4xl shadow-lg ring-4 ring-white">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-white text-4xl shadow-lg ring-4 ring-white">
                 {persona.avatarEmoji}
               </div>
-              <div className="pt-10 sm:pt-0">
+              <div className="pt-12 sm:pt-11">
                 <h1 className="font-display text-2xl font-bold text-[#0B3B2E]">{persona.name}</h1>
                 <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#587266]">
                   <MapPin className="h-3.5 w-3.5 text-[#0D5C46]" /> {persona.city} · {persona.specialty}
