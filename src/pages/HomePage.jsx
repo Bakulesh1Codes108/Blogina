@@ -135,7 +135,7 @@ export default function HomePage({ onOpenCompose, onOpenSuggestions }) {
     <div className="mx-auto max-w-[1380px] px-3 py-5 sm:px-5">
       <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,680px)_310px] xl:justify-between items-start">
         {/* LEFT RAIL: Facebook-style Account, Shortcuts & Subscriptions */}
-        <aside className="hidden lg:block sticky top-24 space-y-4">
+        <aside className="hidden lg:block sticky top-32 space-y-4">
           <Link to="/account" className="block rounded-3xl neu-surface p-4 space-y-2 hover:-translate-y-0.5 transition">
             <div className="flex items-center gap-2.5">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E6F2EC] text-2xl">
@@ -342,7 +342,7 @@ export default function HomePage({ onOpenCompose, onOpenSuggestions }) {
         </section>
 
         {/* RIGHT RAIL: Query Solver, Sales & Attention Race, Trending IG/FB Tags */}
-        <aside className="space-y-4 lg:col-span-2 xl:col-span-1 xl:sticky xl:top-24">
+        <aside className="space-y-4 lg:col-span-2 xl:col-span-1 xl:sticky xl:top-32">
           {/* Query Solver Widget */}
           <div className="rounded-3xl neu-surface p-4 space-y-3">
             <h3 className="font-display flex items-center gap-1.5 text-base font-bold text-[#0B3B2E]">
