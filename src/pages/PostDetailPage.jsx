@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,7 +9,6 @@ import {
   Clock,
   Globe2,
   MessageCircle,
-  Send,
   ShoppingBag,
   Trash2,
   Star,
@@ -17,6 +16,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useBlog } from '../context/BlogContext';
+import RichCommentSection from '../components/RichCommentSection';
 import { buildStoreSearchUrl, buildWhatsAppLink } from '../utils/storeBridge';
 
 export default function PostDetailPage() {
@@ -30,14 +30,9 @@ export default function PostDetailPage() {
     toggleLike,
     toggleBookmark,
     toggleSubscribe,
-    addComment,
     deletePost,
     showToast,
   } = useBlog();
-
-  const [commentAuthor, setCommentAuthor] = useState('');
-  const [commentCity, setCommentCity] = useState('');
-  const [commentText, setCommentText] = useState('');
 
   const post = posts.find((p) => p.slug === slug);
 
@@ -67,13 +62,6 @@ export default function PostDetailPage() {
     } catch {
       showToast('Copy URL from address bar to share');
     }
-  };
-
-  const handleCommentSubmit = (e) => {
-    e.preventDefault();
-    if (!commentText.trim()) return;
-    addComment(post.id, { author: commentAuthor, city: commentCity, text: commentText });
-    setCommentText('');
   };
 
   const waHref = buildWhatsAppLink(
@@ -283,63 +271,12 @@ export default function PostDetailPage() {
         </div>
       </div>
 
-      {/* Community Discussion */}
+      {/* Community Discussion with Emojis, GIFs & Tank Photos */}
       <section className="rounded-3xl neu-surface p-6 sm:p-8 space-y-5">
         <h2 className="font-display text-xl font-bold text-[#0B3B2E]">
           Community Q&amp;A &amp; Replies ({post.allComments.length})
         </h2>
-
-        <form onSubmit={handleCommentSubmit} className="space-y-3 rounded-2xl neu-inset p-4 text-xs">
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            <input
-              type="text"
-              placeholder="Your name"
-              value={commentAuthor}
-              onChange={(e) => setCommentAuthor(e.target.value)}
-              className="rounded-xl border px-3 py-2"
-            />
-            <input
-              type="text"
-              placeholder="Your city (optional)"
-              value={commentCity}
-              onChange={(e) => setCommentCity(e.target.value)}
-              className="rounded-xl border px-3 py-2"
-            />
-          </div>
-          <div className="flex gap-2">
-            <input
-              required
-              type="text"
-              placeholder="Ask a query or share what worked in your tank..."
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              className="flex-1 rounded-xl border px-3 py-2"
-            />
-            <button type="submit" className="neu-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-extrabold text-white">
-              <Send className="h-3.5 w-3.5" /> Reply
-            </button>
-          </div>
-        </form>
-
-        <div className="space-y-3">
-          {post.allComments.length === 0 ? (
-            <p className="text-xs text-[#587266]">Be the first hobbyist to reply or ask a question!</p>
-          ) : (
-            post.allComments.map((c) => (
-              <div key={c.id} className="rounded-2xl bg-white/85 p-4 text-xs space-y-1 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-[#0B3B2E]">
-                    {c.author} {c.city ? `· ${c.city}` : ''}
-                  </span>
-                  <span className="text-[10px] text-[#587266]">
-                    {new Date(c.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <p className="leading-relaxed text-[#355246]">{c.text}</p>
-              </div>
-            ))
-          )}
-        </div>
+        <RichCommentSection itemId={post.id} comments={post.allComments} />
       </section>
     </article>
   );

@@ -25,6 +25,7 @@ const KEY_REEL_LIKES = 'blogina_reel_likes_v2';
 const KEY_BOOKMARKS = 'blogina_bookmarks_v2';
 const KEY_SAVED_PINS = 'blogina_saved_pins_v2';
 const KEY_COMMENTS = 'blogina_comments_v2';
+const KEY_COMMENT_LIKES = 'blogina_comment_likes_v1';
 const KEY_MARKET_REVIEWS = 'blogina_market_reviews_v2';
 const KEY_THEME = 'blogina_theme_v1';
 
@@ -90,6 +91,7 @@ export function BlogProvider({ children }) {
   const [bookmarkedIds, setBookmarkedIds] = useState(() => readJson(KEY_BOOKMARKS, {}));
   const [savedPinIds, setSavedPinIds] = useState(() => readJson(KEY_SAVED_PINS, {}));
   const [commentsByPost, setCommentsByPost] = useState(() => readJson(KEY_COMMENTS, {}));
+  const [commentLikes, setCommentLikes] = useState(() => readJson(KEY_COMMENT_LIKES, {}));
   const [marketReviewsById, setMarketReviewsById] = useState(() => readJson(KEY_MARKET_REVIEWS, {}));
   const [toast, setToast] = useState(null);
 
@@ -181,37 +183,46 @@ export function BlogProvider({ children }) {
     });
   }, [myPersona, subscribedHandles]);
 
+  const mapComments = (itemId, baseComments = []) => {
+    const userComments = Array.isArray(commentsByPost[itemId]) ? commentsByPost[itemId] : [];
+    return [...baseComments, ...userComments].map((c) => ({
+      ...c,
+      isLiked: Boolean(commentLikes[c.id]),
+      likeCount: (c.likes || 0) + (commentLikes[c.id] ? 1 : 0),
+    }));
+  };
+
   const posts = useMemo(() => {
     const merged = [...customPosts, ...remoteStorePosts, ...SEED_POSTS];
     return merged.map((p) => {
       const extraLikes = likedIds[p.id] ? 1 : 0;
-      const baseComments = Array.isArray(p.comments) ? p.comments : [];
-      const userComments = Array.isArray(commentsByPost[p.id]) ? commentsByPost[p.id] : [];
       return {
         ...p,
         likeCount: (p.likes || 0) + extraLikes,
         isLiked: Boolean(likedIds[p.id]),
         isBookmarked: Boolean(bookmarkedIds[p.id]),
-        allComments: [...baseComments, ...userComments],
+        allComments: mapComments(p.id, Array.isArray(p.comments) ? p.comments : []),
       };
     });
-  }, [customPosts, remoteStorePosts, likedIds, bookmarkedIds, commentsByPost]);
+  }, [customPosts, remoteStorePosts, likedIds, bookmarkedIds, commentsByPost, commentLikes]);
 
   const reels = useMemo(() => {
     return [...customReels, ...SEED_REELS].map((r) => ({
       ...r,
       likeCount: (r.likes || 0) + (reelLikedIds[r.id] ? 1 : 0),
       isLiked: Boolean(reelLikedIds[r.id]),
+      allComments: mapComments(r.id, Array.isArray(r.comments) ? r.comments : []),
     }));
-  }, [customReels, reelLikedIds]);
+  }, [customReels, reelLikedIds, commentsByPost, commentLikes]);
 
   const pins = useMemo(() => {
     return [...customPins, ...SEED_PINS].map((pin) => ({
       ...pin,
       isSaved: Boolean(savedPinIds[pin.id]),
       saveCount: (pin.saves || 0) + (savedPinIds[pin.id] ? 1 : 0),
+      allComments: mapComments(pin.id, Array.isArray(pin.comments) ? pin.comments : []),
     }));
-  }, [customPins, savedPinIds]);
+  }, [customPins, savedPinIds, commentsByPost, commentLikes]);
 
   const listings = useMemo(() => {
     return [...customListings, ...SEED_MARKET_LISTINGS].map((item) => {
@@ -227,9 +238,10 @@ export function BlogProvider({ children }) {
         allReviews,
         liveRating: avgRating,
         liveSales: (item.sellerSales || 0) + extraRevs.length,
+        allComments: mapComments(item.id, []),
       };
     });
-  }, [customListings, marketReviewsById]);
+  }, [customListings, marketReviewsById, commentsByPost, commentLikes]);
 
   const toggleSubscribe = (handle) => {
     setSubscribedHandles((prev) => {
@@ -282,23 +294,60 @@ export function BlogProvider({ children }) {
     });
   };
 
-  const addComment = (postId, { author, city, text }) => {
+  const addComment = (itemId, { author, city, text, gifId, gifUrl, imageUrl }) => {
     const cleanText = String(text || '').trim();
-    if (!cleanText) return;
+    if (!cleanText && !gifId && !gifUrl && !imageUrl) return;
     const entry = {
-      id: `c-${Date.now()}`,
+      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       author: String(author || '').trim() || myPersona.name,
+      authorEmoji: myPersona.avatarEmoji || '🐠',
       city: String(city || '').trim() || myPersona.city,
       text: cleanText,
+      gifId: gifId || '',
+      gifUrl: String(gifUrl || '').trim(),
+      imageUrl: imageUrl || '',
+      likes: 0,
       createdAt: new Date().toISOString(),
     };
     setCommentsByPost((prev) => {
-      const existing = Array.isArray(prev[postId]) ? prev[postId] : [];
-      const next = { ...prev, [postId]: [...existing, entry] };
+      const existing = Array.isArray(prev[itemId]) ? prev[itemId] : [];
+      const next = { ...prev, [itemId]: [...existing, entry] };
       localStorage.setItem(KEY_COMMENTS, JSON.stringify(next));
       return next;
     });
-    showToast('Reply posted to discussion!');
+    trackEvent('social', 'add_rich_comment', itemId, {
+      hasGif: Boolean(gifId || gifUrl),
+      hasImage: Boolean(imageUrl),
+    });
+    showToast('Reply posted!');
+  };
+
+  const toggleCommentLike = (commentId) => {
+    setCommentLikes((prev) => {
+      const next = { ...prev, [commentId]: !prev[commentId] };
+      if (!next[commentId]) delete next[commentId];
+      localStorage.setItem(KEY_COMMENT_LIKES, JSON.stringify(next));
+      trackEvent('social', next[commentId] ? 'like_comment' : 'unlike_comment', commentId);
+      return next;
+    });
+  };
+
+  const createQuickPost = ({ text, image, emoji }) => {
+    const cleanText = String(text || '').trim();
+    if (!cleanText && !image) return null;
+    const headline = cleanText ? cleanText.split('\n')[0].slice(0, 88) : 'Fresh Tank Snapshot';
+    return createPost({
+      title: headline,
+      excerpt: cleanText,
+      content: cleanText || 'Sharing a quick update from my planted aquarium!',
+      category: 'Aquascaping Showcases',
+      tags: 'community-feed, tank-update',
+      coverEmoji: emoji || myPersona.avatarEmoji || '🌿',
+      coverImage: image || '',
+      author: myPersona.name,
+      authorCity: myPersona.city,
+      isQuickFeed: true,
+    });
   };
 
   const addListingReview = (listingId, { buyer, rating, text }) => {
@@ -592,8 +641,10 @@ export function BlogProvider({ children }) {
         toggleBookmark,
         toggleSavePin,
         addComment,
+        toggleCommentLike,
         addListingReview,
         createPost,
+        createQuickPost,
         createReel,
         createPin,
         createListing,

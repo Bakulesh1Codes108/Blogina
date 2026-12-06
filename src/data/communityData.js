@@ -39,6 +39,61 @@ export const VIRAL_REEL_HASHTAGS = [
   '#MumbaiAquascaping',
 ];
 
+export const COMMENT_EMOJIS = [
+  '🌿', '🪷', '🦐', '🐠', '💧', '🫧', '🔥', '❤️', '👏', '😍', '🙌', '🤯', '🧪', '🪨', '✨', '🌱',
+];
+
+export const AQUA_GIFS = [
+  {
+    id: 'gif-pearling',
+    label: 'O₂ Pearling!',
+    emoji: '🫧',
+    sub: 'Plants breathing magic',
+    gradient: 'from-[#065F46] via-[#0D9488] to-[#0284C7]',
+    anim: 'animate-bounce',
+  },
+  {
+    id: 'gif-shrimp-party',
+    label: 'Shrimp Party',
+    emoji: '🦐',
+    sub: 'Happy colony vibes',
+    gradient: 'from-[#991B1B] via-[#EA580C] to-[#F59E0B]',
+    anim: 'animate-pulse',
+  },
+  {
+    id: 'gif-lotus-bloom',
+    label: 'Lotus Bloom',
+    emoji: '🪷',
+    sub: 'Morning balcony bloom',
+    gradient: 'from-[#831843] via-[#DB2777] to-[#0D9488]',
+    anim: 'animate-pulse',
+  },
+  {
+    id: 'gif-mind-blown',
+    label: 'Scape Goals!',
+    emoji: '🤯',
+    sub: 'Unreal hardscape',
+    gradient: 'from-[#1E1B4B] via-[#0284C7] to-[#10B981]',
+    anim: 'animate-bounce',
+  },
+  {
+    id: 'gif-algae-gone',
+    label: 'Algae Cleared',
+    emoji: '✨',
+    sub: 'Crystal clear water',
+    gradient: 'from-[#0F766E] via-[#10B981] to-[#38BDF8]',
+    anim: 'animate-pulse',
+  },
+  {
+    id: 'gif-gg-clap',
+    label: 'Pure Art!',
+    emoji: '👏',
+    sub: '10/10 aquascape',
+    gradient: 'from-[#0B3B2E] via-[#059669] to-[#0369A1]',
+    anim: 'animate-bounce',
+  },
+];
+
 export const SEED_SUGGESTIONS = [
   {
     id: 'sug-1',

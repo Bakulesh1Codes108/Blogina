@@ -61,7 +61,7 @@ function AppShell() {
       <ToastBanner />
       <main className="flex-1">
         <Routes>
-          <Route path="/" element={<HomePage onOpenCompose={openCompose} />} />
+          <Route path="/" element={<HomePage onOpenCompose={openCompose} onOpenSuggestions={openSuggestions} />} />
           <Route path="/post/:slug" element={<PostDetailPage />} />
           <Route path="/reels" element={<ReelsPage onOpenCompose={openCompose} />} />
           <Route path="/pins" element={<PinsPage onOpenCompose={openCompose} />} />
@@ -69,7 +69,7 @@ function AppShell() {
           <Route path="/account" element={<PersonaPage onOpenCompose={openCompose} />} />
           <Route path="/creator/:handle" element={<PersonaPage onOpenCompose={openCompose} />} />
           <Route path="/admin" element={<AdminPage onOpenSuggestions={openSuggestions} />} />
-          <Route path="*" element={<HomePage onOpenCompose={openCompose} />} />
+          <Route path="*" element={<HomePage onOpenCompose={openCompose} onOpenSuggestions={openSuggestions} />} />
         </Routes>
       </main>
       <Footer onOpenSuggestions={openSuggestions} />
