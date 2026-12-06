@@ -1,17 +1,36 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Sun, Moon, PenSquare, Store, MessageCircle, Bookmark } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  Sun,
+  Moon,
+  PenSquare,
+  Store,
+  Film,
+  LayoutGrid,
+  ShoppingBag,
+  Newspaper,
+  UserCheck,
+} from 'lucide-react';
 import MoonstarLogo from './MoonstarLogo';
 import { useBlog } from '../context/BlogContext';
 import { WHATSAPP_COMMUNITY_URL } from '../utils/storeBridge';
 
-export default function Navbar({ onOpenCompose, savedOnly, setSavedOnly, savedCount }) {
-  const { storeUrl, theme, toggleTheme } = useBlog();
+export default function Navbar({ onOpenCompose }) {
+  const { storeUrl, theme, toggleTheme, myPersona, reels, listings } = useBlog();
+  const location = useLocation();
+
+  const navItems = [
+    { to: '/', label: 'Feed & Blogs', icon: Newspaper, match: (p) => p === '/' || p.startsWith('/post') },
+    { to: '/reels', label: 'Aquarium Reels', icon: Film, badge: reels.length, match: (p) => p.startsWith('/reels') },
+    { to: '/pins', label: 'Scapes & Pins', icon: LayoutGrid, match: (p) => p.startsWith('/pins') },
+    { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag, badge: listings.length, match: (p) => p.startsWith('/marketplace') },
+    { to: '/account', label: 'My Persona', icon: UserCheck, match: (p) => p.startsWith('/account') || p.startsWith('/creator') },
+  ];
 
   return (
     <header className="sticky top-0 z-40 glass-header shadow-xs">
       <div className="bg-[#0B3B2E] px-3 py-1.5 text-center text-[11px] font-bold text-[#ECFDF5]">
-        <span>🌿 Blogina — MoonStar Aquascaping Community &amp; Planted Tank Journals • </span>
+        <span>🌊 Blogina — Aquascape Feed, Substack Newsletters, Reels, Pins &amp; Rated Marketplace • </span>
         <a
           href={WHATSAPP_COMMUNITY_URL}
           target="_blank"
@@ -22,12 +41,8 @@ export default function Navbar({ onOpenCompose, savedOnly, setSavedOnly, savedCo
         </a>
       </div>
 
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
-        <Link
-          to="/"
-          onClick={() => setSavedOnly && setSavedOnly(false)}
-          className="flex items-center gap-2.5 min-w-0"
-        >
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+        <Link to="/" className="flex items-center gap-2.5 min-w-0">
           <MoonstarLogo size={38} className="shrink-0 rounded-xl shadow-sm ring-1 ring-white/50" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
@@ -35,79 +50,108 @@ export default function Navbar({ onOpenCompose, savedOnly, setSavedOnly, savedCo
                 Blogina
               </p>
               <span className="rounded-full bg-[#E6F2EC] px-2 py-0.5 text-[10px] font-extrabold text-[#0D5C46]">
-                Community
+                Aqua Hub
               </span>
             </div>
             <p className="hidden text-[11px] font-medium text-[#4F6B5E] sm:block">
-              MoonStar Cart Aqua · Aquascaping Blog &amp; Tank Journals
+              Read · Pin · Watch Reels · Buy &amp; Compete
             </p>
           </div>
         </Link>
+
+        {/* Desktop Liquid Pill Nav */}
+        <nav className="hidden lg:flex items-center gap-1.5 rounded-2xl neu-inset p-1.5">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = item.match(location.pathname);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+                  active
+                    ? 'neu-btn-primary text-white shadow-sm'
+                    : 'text-[#355246] hover:bg-white/60 hover:text-[#0B3B2E]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
+                {item.badge ? (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#0D5C46]/10 text-[#0D5C46]'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to White Theme' : 'Switch to Black Dark Theme'}
-            className="neu-btn flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-[#DDE7E1] text-[#0B3B2E]"
+            className="neu-btn flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border text-[#0B3B2E]"
           >
             {theme === 'dark' ? (
-              <Sun className="h-4.5 w-4.5 text-[#FBBF24]" />
+              <Sun className="h-4 w-4 text-[#FBBF24]" />
             ) : (
-              <Moon className="h-4.5 w-4.5 text-[#0D5C46]" />
+              <Moon className="h-4 w-4 text-[#0D5C46]" />
             )}
           </button>
 
-          {setSavedOnly && (
-            <button
-              type="button"
-              onClick={() => setSavedOnly((v) => !v)}
-              className={`neu-btn flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold ${
-                savedOnly ? 'ring-2 ring-[#0D5C46] text-[#0D5C46]' : 'text-[#0B3B2E]'
-              }`}
-              title="Saved reading list"
-            >
-              <Bookmark className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Saved</span>
-              {savedCount > 0 && (
-                <span className="rounded-full bg-[#0D5C46] px-1.5 py-0.5 text-[10px] text-white">
-                  {savedCount}
-                </span>
-              )}
-            </button>
-          )}
-
-          {storeUrl ? (
+          {storeUrl && (
             <a
               href={storeUrl}
-              className="neu-btn inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#0B3B2E]"
+              className="neu-btn hidden sm:inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#0B3B2E]"
             >
               <Store className="h-3.5 w-3.5 text-[#0D5C46]" />
-              <span className="hidden md:inline">Back to Store</span>
-              <span className="md:hidden">Store</span>
-            </a>
-          ) : (
-            <a
-              href={WHATSAPP_COMMUNITY_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="neu-btn hidden sm:inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#15803D]"
-            >
-              <MessageCircle className="h-3.5 w-3.5 text-[#16A34A]" />
-              WhatsApp Group
+              <span>Storefront</span>
             </a>
           )}
+
+          <Link
+            to="/account"
+            title="Switch or edit your Persona"
+            className="neu-btn hidden md:inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#0B3B2E]"
+          >
+            <span>{myPersona.avatarEmoji}</span>
+            <span className="max-w-[90px] truncate">{myPersona.name}</span>
+          </Link>
 
           <button
             type="button"
-            onClick={onOpenCompose}
-            className="neu-btn-primary inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white"
+            onClick={() => onOpenCompose('post')}
+            className="neu-btn-emerald inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white"
           >
             <PenSquare className="h-3.5 w-3.5" />
-            <span>Write / Share Tank</span>
+            <span>Create / Sell</span>
           </button>
         </div>
+      </div>
+
+      {/* Mobile Bottom-of-Header Pill Switcher */}
+      <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-[#DDE7E1]/60 px-3 py-2">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = item.match(location.pathname);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
+                active ? 'neu-btn-primary text-white' : 'neu-btn border text-[#355246]'
+              }`}
+            >
+              <Icon className="h-3 w-3" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
       </div>
     </header>
   );

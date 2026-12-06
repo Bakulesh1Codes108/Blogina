@@ -6,6 +6,10 @@ import Footer from './components/Footer';
 import ComposeModal from './components/ComposeModal';
 import HomePage from './pages/HomePage';
 import PostDetailPage from './pages/PostDetailPage';
+import ReelsPage from './pages/ReelsPage';
+import PinsPage from './pages/PinsPage';
+import MarketplacePage from './pages/MarketplacePage';
+import PersonaPage from './pages/PersonaPage';
 
 function ToastBanner() {
   const { toast } = useBlog();
@@ -24,53 +28,37 @@ function ToastBanner() {
 }
 
 function AppShell() {
-  const [composeOpen, setComposeOpen] = useState(false);
-  const [savedOnly, setSavedOnly] = useState(false);
-  const { posts } = useBlog();
+  const [composeState, setComposeState] = useState({ open: false, mode: 'post' });
   const navigate = useNavigate();
 
-  const savedCount = posts.filter((p) => p.isBookmarked).length;
+  const openCompose = (mode = 'post') => setComposeState({ open: true, mode });
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar
-        onOpenCompose={() => setComposeOpen(true)}
-        savedOnly={savedOnly}
-        setSavedOnly={setSavedOnly}
-        savedCount={savedCount}
-      />
+      <Navbar onOpenCompose={openCompose} />
       <ToastBanner />
       <main className="flex-1">
         <Routes>
-          <Route
-            path="/"
-            element={
-              <HomePage
-                onOpenCompose={() => setComposeOpen(true)}
-                savedOnly={savedOnly}
-                setSavedOnly={setSavedOnly}
-              />
-            }
-          />
+          <Route path="/" element={<HomePage onOpenCompose={openCompose} />} />
           <Route path="/post/:slug" element={<PostDetailPage />} />
-          <Route
-            path="*"
-            element={
-              <HomePage
-                onOpenCompose={() => setComposeOpen(true)}
-                savedOnly={savedOnly}
-                setSavedOnly={setSavedOnly}
-              />
-            }
-          />
+          <Route path="/reels" element={<ReelsPage onOpenCompose={openCompose} />} />
+          <Route path="/pins" element={<PinsPage onOpenCompose={openCompose} />} />
+          <Route path="/marketplace" element={<MarketplacePage onOpenCompose={openCompose} />} />
+          <Route path="/account" element={<PersonaPage onOpenCompose={openCompose} />} />
+          <Route path="/creator/:handle" element={<PersonaPage onOpenCompose={openCompose} />} />
+          <Route path="*" element={<HomePage onOpenCompose={openCompose} />} />
         </Routes>
       </main>
       <Footer />
       <ComposeModal
-        open={composeOpen}
-        onClose={() => setComposeOpen(false)}
-        onCreated={(created) => {
-          if (created?.slug) navigate(`/post/${created.slug}`);
+        open={composeState.open}
+        initialMode={composeState.mode}
+        onClose={() => setComposeState((s) => ({ ...s, open: false }))}
+        onCreated={(mode, created) => {
+          if (mode === 'post' && created?.slug) navigate(`/post/${created.slug}`);
+          else if (mode === 'reel') navigate('/reels');
+          else if (mode === 'pin') navigate('/pins');
+          else if (mode === 'market') navigate('/marketplace');
         }}
       />
     </div>

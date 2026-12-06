@@ -1,14 +1,48 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { SEED_POSTS } from '../data/seedPosts';
+import {
+  SEED_MARKET_LISTINGS,
+  SEED_PERSONAS,
+  SEED_PINS,
+  SEED_POSTS,
+  SEED_REELS,
+} from '../data/communityData';
 import { resolveStoreUrl } from '../utils/storeBridge';
 
 const BlogContext = createContext(null);
 
-const KEY_POSTS = 'blogina_community_posts_v1';
-const KEY_LIKES = 'blogina_likes_v1';
-const KEY_BOOKMARKS = 'blogina_bookmarks_v1';
-const KEY_COMMENTS = 'blogina_comments_v1';
+const KEY_POSTS = 'blogina_community_posts_v2';
+const KEY_REELS = 'blogina_community_reels_v2';
+const KEY_PINS = 'blogina_community_pins_v2';
+const KEY_MARKET = 'blogina_community_market_v2';
+const KEY_PERSONA = 'blogina_my_persona_v2';
+const KEY_SUBS = 'blogina_subscriptions_v2';
+const KEY_LIKES = 'blogina_likes_v2';
+const KEY_REEL_LIKES = 'blogina_reel_likes_v2';
+const KEY_BOOKMARKS = 'blogina_bookmarks_v2';
+const KEY_SAVED_PINS = 'blogina_saved_pins_v2';
+const KEY_COMMENTS = 'blogina_comments_v2';
+const KEY_MARKET_REVIEWS = 'blogina_market_reviews_v2';
 const KEY_THEME = 'blogina_theme_v1';
+
+const DEFAULT_PERSONA = {
+  handle: 'you_aquascaper',
+  name: 'Aquascaper Member',
+  city: 'Mumbai, India',
+  avatarEmoji: '🐠',
+  badge: 'Community Creator & Seller',
+  specialty: 'Low-Tech Nature Scapes & Plant Trimmings',
+  bio: 'Sharing tank updates, solving beginner plant queries, and selling healthy home-grown cuttings.',
+  whatsapp: '919619001470',
+  newsletterTitle: 'My Tank Journal Notes',
+  newsletterFreq: 'Weekly updates',
+  followers: 24,
+  attentionScore: 76,
+  salesCount: 3,
+  rating: 5.0,
+  reviewCount: 2,
+  verified: false,
+  reviews: [],
+};
 
 function readJson(key, fallback) {
   try {
@@ -36,11 +70,21 @@ export function BlogProvider({ children }) {
       return 'light';
     }
   });
+
+  const [myPersona, setMyPersona] = useState(() => readJson(KEY_PERSONA, DEFAULT_PERSONA));
   const [customPosts, setCustomPosts] = useState(() => readJson(KEY_POSTS, []));
+  const [customReels, setCustomReels] = useState(() => readJson(KEY_REELS, []));
+  const [customPins, setCustomPins] = useState(() => readJson(KEY_PINS, []));
+  const [customListings, setCustomListings] = useState(() => readJson(KEY_MARKET, []));
   const [remoteStorePosts, setRemoteStorePosts] = useState([]);
+
+  const [subscribedHandles, setSubscribedHandles] = useState(() => readJson(KEY_SUBS, { moonstaraqua: true }));
   const [likedIds, setLikedIds] = useState(() => readJson(KEY_LIKES, {}));
+  const [reelLikedIds, setReelLikedIds] = useState(() => readJson(KEY_REEL_LIKES, {}));
   const [bookmarkedIds, setBookmarkedIds] = useState(() => readJson(KEY_BOOKMARKS, {}));
+  const [savedPinIds, setSavedPinIds] = useState(() => readJson(KEY_SAVED_PINS, {}));
   const [commentsByPost, setCommentsByPost] = useState(() => readJson(KEY_COMMENTS, {}));
+  const [marketReviewsById, setMarketReviewsById] = useState(() => readJson(KEY_MARKET_REVIEWS, {}));
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -52,7 +96,6 @@ export function BlogProvider({ children }) {
     }
   }, [theme]);
 
-  // Optionally sync articles from the linked MoonStar store API if reachable
   useEffect(() => {
     if (!storeUrl) return;
     let active = true;
@@ -66,6 +109,7 @@ export function BlogProvider({ children }) {
           .map((r) => ({
             id: `store-${r.id || r.slug}`,
             slug: r.slug,
+            format: 'Store Dispatch',
             title: r.title,
             excerpt: r.excerpt || '',
             content: r.content || '',
@@ -74,10 +118,12 @@ export function BlogProvider({ children }) {
               .split(',')
               .map((t) => t.trim())
               .filter(Boolean),
+            queryTopics: [],
             regionFocus: r.region_focus || 'PAN India',
-            author: r.author_name || 'MoonStar Nursery Team',
+            authorHandle: 'moonstaraqua',
+            author: r.author_name || 'MoonStar Nursery Hub',
             authorCity: 'Mumbai Store Hub',
-            authorBadge: 'Store Article',
+            authorBadge: 'Verified Nursery',
             tankSpecs: null,
             coverGradient: 'from-[#0B3B2E] via-[#0D5C46] to-[#0284C7]',
             coverEmoji: '🌱',
@@ -95,9 +141,7 @@ export function BlogProvider({ children }) {
           }));
         setRemoteStorePosts(mapped);
       })
-      .catch(() => {
-        // Store API unreachable or CORS-blocked; standalone Blogina continues smoothly
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -109,6 +153,27 @@ export function BlogProvider({ children }) {
   };
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  const updateMyPersona = (patch) => {
+    setMyPersona((prev) => {
+      const next = { ...prev, ...patch };
+      localStorage.setItem(KEY_PERSONA, JSON.stringify(next));
+      return next;
+    });
+    showToast('Persona profile updated!');
+  };
+
+  const personas = useMemo(() => {
+    const base = [...SEED_PERSONAS, { ...myPersona, isCurrentUser: true }];
+    return base.map((p) => {
+      const isSub = Boolean(subscribedHandles[p.handle]);
+      return {
+        ...p,
+        isSubscribed: isSub,
+        followerCount: (p.followers || 0) + (isSub ? 1 : 0),
+      };
+    });
+  }, [myPersona, subscribedHandles]);
 
   const posts = useMemo(() => {
     const merged = [...customPosts, ...remoteStorePosts, ...SEED_POSTS];
@@ -126,6 +191,50 @@ export function BlogProvider({ children }) {
     });
   }, [customPosts, remoteStorePosts, likedIds, bookmarkedIds, commentsByPost]);
 
+  const reels = useMemo(() => {
+    return [...customReels, ...SEED_REELS].map((r) => ({
+      ...r,
+      likeCount: (r.likes || 0) + (reelLikedIds[r.id] ? 1 : 0),
+      isLiked: Boolean(reelLikedIds[r.id]),
+    }));
+  }, [customReels, reelLikedIds]);
+
+  const pins = useMemo(() => {
+    return [...customPins, ...SEED_PINS].map((pin) => ({
+      ...pin,
+      isSaved: Boolean(savedPinIds[pin.id]),
+      saveCount: (pin.saves || 0) + (savedPinIds[pin.id] ? 1 : 0),
+    }));
+  }, [customPins, savedPinIds]);
+
+  const listings = useMemo(() => {
+    return [...customListings, ...SEED_MARKET_LISTINGS].map((item) => {
+      const baseRevs = Array.isArray(item.reviews) ? item.reviews : [];
+      const extraRevs = Array.isArray(marketReviewsById[item.id]) ? marketReviewsById[item.id] : [];
+      const allReviews = [...extraRevs, ...baseRevs];
+      const avgRating =
+        allReviews.length > 0
+          ? Number((allReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / allReviews.length).toFixed(1))
+          : item.sellerRating || 4.9;
+      return {
+        ...item,
+        allReviews,
+        liveRating: avgRating,
+        liveSales: (item.sellerSales || 0) + extraRevs.length,
+      };
+    });
+  }, [customListings, marketReviewsById]);
+
+  const toggleSubscribe = (handle) => {
+    setSubscribedHandles((prev) => {
+      const next = { ...prev, [handle]: !prev[handle] };
+      if (!next[handle]) delete next[handle];
+      localStorage.setItem(KEY_SUBS, JSON.stringify(next));
+      showToast(next[handle] ? `Subscribed to @${handle} newsletter & feed!` : `Unsubscribed from @${handle}`);
+      return next;
+    });
+  };
+
   const toggleLike = (postId) => {
     setLikedIds((prev) => {
       const next = { ...prev, [postId]: !prev[postId] };
@@ -135,24 +244,42 @@ export function BlogProvider({ children }) {
     });
   };
 
+  const toggleReelLike = (reelId) => {
+    setReelLikedIds((prev) => {
+      const next = { ...prev, [reelId]: !prev[reelId] };
+      if (!next[reelId]) delete next[reelId];
+      localStorage.setItem(KEY_REEL_LIKES, JSON.stringify(next));
+      return next;
+    });
+  };
+
   const toggleBookmark = (postId) => {
     setBookmarkedIds((prev) => {
       const next = { ...prev, [postId]: !prev[postId] };
       if (!next[postId]) delete next[postId];
       localStorage.setItem(KEY_BOOKMARKS, JSON.stringify(next));
-      showToast(next[postId] ? 'Saved to your Reading List' : 'Removed from Saved Guides');
+      showToast(next[postId] ? 'Saved to Reading List' : 'Removed from Reading List');
+      return next;
+    });
+  };
+
+  const toggleSavePin = (pinId) => {
+    setSavedPinIds((prev) => {
+      const next = { ...prev, [pinId]: !prev[pinId] };
+      if (!next[pinId]) delete next[pinId];
+      localStorage.setItem(KEY_SAVED_PINS, JSON.stringify(next));
+      showToast(next[pinId] ? 'Pinned to your Aquascape Moodboard!' : 'Unpinned from Moodboard');
       return next;
     });
   };
 
   const addComment = (postId, { author, city, text }) => {
     const cleanText = String(text || '').trim();
-    const cleanAuthor = String(author || '').trim() || 'Aquascaper Guest';
     if (!cleanText) return;
     const entry = {
       id: `c-${Date.now()}`,
-      author: cleanAuthor,
-      city: String(city || '').trim() || 'India',
+      author: String(author || '').trim() || myPersona.name,
+      city: String(city || '').trim() || myPersona.city,
       text: cleanText,
       createdAt: new Date().toISOString(),
     };
@@ -162,7 +289,26 @@ export function BlogProvider({ children }) {
       localStorage.setItem(KEY_COMMENTS, JSON.stringify(next));
       return next;
     });
-    showToast('Comment posted to community thread!');
+    showToast('Reply posted to discussion!');
+  };
+
+  const addListingReview = (listingId, { buyer, rating, text }) => {
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return;
+    const rev = {
+      id: `mr-${Date.now()}`,
+      buyer: String(buyer || '').trim() || myPersona.name,
+      rating: Number(rating || 5),
+      text: cleanText,
+      createdAt: new Date().toISOString(),
+    };
+    setMarketReviewsById((prev) => {
+      const existing = Array.isArray(prev[listingId]) ? prev[listingId] : [];
+      const next = { ...prev, [listingId]: [rev, ...existing] };
+      localStorage.setItem(KEY_MARKET_REVIEWS, JSON.stringify(next));
+      return next;
+    });
+    showToast('Verified buyer rating added!');
   };
 
   const createPost = (payload) => {
@@ -174,18 +320,24 @@ export function BlogProvider({ children }) {
       id,
       slug,
       isUserPost: true,
+      format: payload.category === 'Newsletter' ? 'Substack Newsletter' : 'Community Story',
       title: payload.title.trim(),
-      excerpt: payload.excerpt.trim() || String(payload.content).trim().slice(0, 145) + '...',
+      excerpt: payload.excerpt?.trim() || String(payload.content).trim().slice(0, 145) + '...',
       content: payload.content.trim(),
       category: payload.category || 'Tank Journals',
       tags: String(payload.tags || '')
         .split(',')
         .map((t) => t.trim())
         .filter(Boolean),
-      regionFocus: payload.authorCity?.trim() || 'India Community',
-      author: payload.author?.trim() || 'Community Aquascaper',
-      authorCity: payload.authorCity?.trim() || 'India',
-      authorBadge: 'Community Member',
+      queryTopics: String(payload.tags || '')
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean),
+      regionFocus: payload.authorCity?.trim() || myPersona.city,
+      authorHandle: myPersona.handle,
+      author: payload.author?.trim() || myPersona.name,
+      authorCity: payload.authorCity?.trim() || myPersona.city,
+      authorBadge: myPersona.badge,
       tankSpecs:
         payload.tankSize || payload.lighting || payload.co2
           ? {
@@ -196,7 +348,7 @@ export function BlogProvider({ children }) {
             }
           : null,
       coverGradient: 'from-[#065F46] via-[#0D9488] to-[#0284C7]',
-      coverEmoji: payload.coverEmoji || '🌿',
+      coverEmoji: payload.coverEmoji || myPersona.avatarEmoji || '🌿',
       coverImage: payload.coverImage || '',
       readTime: `${Math.max(1, Math.ceil(words / 180))} min read`,
       likes: 1,
@@ -215,8 +367,91 @@ export function BlogProvider({ children }) {
       localStorage.setItem(KEY_POSTS, JSON.stringify(next));
       return next;
     });
-    showToast('Your aquascaping post is live on Blogina!');
+    showToast('Published to Blogina Feed!');
     return newPost;
+  };
+
+  const createReel = (payload) => {
+    const newReel = {
+      id: `reel-u-${Date.now()}`,
+      isUserReel: true,
+      title: payload.title.trim(),
+      caption: payload.caption?.trim() || 'Fresh aquascape reel shared on Blogina!',
+      duration: '0:20',
+      audioTag: payload.audioTag?.trim() || 'Ambient Tank Audio',
+      sceneTheme: payload.sceneTheme || 'emerald',
+      speciesTags: String(payload.speciesTags || 'Anubias, Moss')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      authorHandle: myPersona.handle,
+      author: myPersona.name,
+      city: myPersona.city,
+      views: '1',
+      likes: 1,
+      linkedProductTitle: payload.linkedProductTitle?.trim() || '',
+      linkedPrice: Number(payload.linkedPrice || 0),
+      posterImage: payload.posterImage || '',
+      videoUrl: payload.videoUrl || '',
+    };
+    setCustomReels((prev) => {
+      const next = [newReel, ...prev];
+      localStorage.setItem(KEY_REELS, JSON.stringify(next));
+      return next;
+    });
+    showToast('Aquarium Reel is live!');
+    return newReel;
+  };
+
+  const createPin = (payload) => {
+    const newPin = {
+      id: `pin-u-${Date.now()}`,
+      title: payload.title.trim(),
+      board: payload.board || 'Nature Scape',
+      aspect: 'tall',
+      gradient: 'from-[#064E3B] via-[#0D9488] to-[#0284C7]',
+      emoji: payload.emoji || '🌿',
+      image: payload.image || '',
+      authorHandle: myPersona.handle,
+      author: myPersona.name,
+      saves: 1,
+      specs: payload.specs?.trim() || 'Community Aquascape Inspiration',
+    };
+    setCustomPins((prev) => {
+      const next = [newPin, ...prev];
+      localStorage.setItem(KEY_PINS, JSON.stringify(next));
+      return next;
+    });
+    showToast('Pin added to Moodboard!');
+    return newPin;
+  };
+
+  const createListing = (payload) => {
+    const newItem = {
+      id: `mkt-u-${Date.now()}`,
+      title: payload.title.trim(),
+      category: payload.category || 'Live Plant Bundles',
+      price: Number(payload.price || 499),
+      originalPrice: Number(payload.originalPrice || 0),
+      city: payload.city?.trim() || myPersona.city,
+      badge: payload.badge?.trim() || 'Community Seller',
+      description: payload.description.trim(),
+      sellerHandle: myPersona.handle,
+      sellerName: myPersona.name,
+      sellerRating: myPersona.rating || 5.0,
+      sellerSales: myPersona.salesCount || 1,
+      emoji: payload.emoji || '🌿',
+      image: payload.image || '',
+      investmentNote: payload.investmentNote?.trim() || 'Direct creator sale on Blogina Marketplace',
+      reviews: [],
+    };
+    setCustomListings((prev) => {
+      const next = [newItem, ...prev];
+      localStorage.setItem(KEY_MARKET, JSON.stringify(next));
+      return next;
+    });
+    showToast('Marketplace listing published!');
+    return newItem;
   };
 
   const deletePost = (postId) => {
@@ -225,7 +460,42 @@ export function BlogProvider({ children }) {
       localStorage.setItem(KEY_POSTS, JSON.stringify(next));
       return next;
     });
-    showToast('Community post removed');
+    showToast('Post deleted');
+  };
+
+  const findQueryMatches = (rawQuestion) => {
+    const tokens = String(rawQuestion || '')
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length > 2);
+    if (tokens.length === 0) {
+      return { matchedPosts: posts.slice(0, 2), matchedExperts: personas.slice(0, 2) };
+    }
+    const matchedPosts = posts
+      .map((p) => {
+        const hay = `${p.title} ${p.excerpt} ${p.tags.join(' ')} ${(p.queryTopics || []).join(' ')}`.toLowerCase();
+        const score = tokens.reduce((acc, t) => acc + (hay.includes(t) ? 1 : 0), 0);
+        return { post: p, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map((x) => x.post);
+
+    const matchedExperts = personas
+      .map((per) => {
+        const hay = `${per.name} ${per.specialty} ${per.bio}`.toLowerCase();
+        const score = tokens.reduce((acc, t) => acc + (hay.includes(t) ? 1 : 0), 0);
+        return { per, score: score + (per.rating || 4.5) * 0.1 };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map((x) => x.per);
+
+    return {
+      matchedPosts: matchedPosts.length ? matchedPosts : posts.slice(0, 2),
+      matchedExperts,
+    };
   };
 
   return (
@@ -234,12 +504,26 @@ export function BlogProvider({ children }) {
         storeUrl,
         theme,
         toggleTheme,
+        myPersona,
+        updateMyPersona,
+        personas,
         posts,
+        reels,
+        pins,
+        listings,
+        toggleSubscribe,
         toggleLike,
+        toggleReelLike,
         toggleBookmark,
+        toggleSavePin,
         addComment,
+        addListingReview,
         createPost,
+        createReel,
+        createPin,
+        createListing,
         deletePost,
+        findQueryMatches,
         toast,
         showToast,
       }}

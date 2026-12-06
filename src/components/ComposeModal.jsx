@@ -1,16 +1,20 @@
-import React, { useState } from 'react';
-import { X, ImagePlus, Sparkles } from 'lucide-react';
-import { BLOG_CATEGORIES } from '../data/seedPosts';
+import React, { useEffect, useState } from 'react';
+import { X, ImagePlus, Sparkles, Newspaper, Film, LayoutGrid, ShoppingBag } from 'lucide-react';
+import { BLOG_CATEGORIES, MARKET_CATEGORIES, PIN_BOARDS } from '../data/communityData';
 import { useBlog } from '../context/BlogContext';
 
-const EMOJI_OPTIONS = ['🌿', '🪷', '🦐', '🪵', '💎', '🌱', '🐟', '💧'];
+const EMOJI_OPTIONS = ['🌿', '🪷', '🦐', '🪵', '💎', '🌱', '🐟', '🧪'];
 
-export default function ComposeModal({ open, onClose, onCreated }) {
-  const { createPost } = useBlog();
-  const [form, setForm] = useState({
+export default function ComposeModal({ open, initialMode = 'post', onClose, onCreated }) {
+  const { myPersona, createPost, createReel, createPin, createListing } = useBlog();
+  const [mode, setMode] = useState(initialMode);
+
+  useEffect(() => {
+    if (open) setMode(initialMode || 'post');
+  }, [open, initialMode]);
+
+  const [postForm, setPostForm] = useState({
     title: '',
-    author: '',
-    authorCity: '',
     category: 'Tank Journals',
     tankSize: '',
     lighting: '',
@@ -24,9 +28,41 @@ export default function ComposeModal({ open, onClose, onCreated }) {
     coverImage: '',
   });
 
+  const [reelForm, setReelForm] = useState({
+    title: '',
+    caption: '',
+    sceneTheme: 'emerald',
+    speciesTags: 'Anubias Nana, Red Cherry Shrimp',
+    linkedProductTitle: '',
+    linkedPrice: '499',
+    audioTag: 'Ambient Tank Bubbles',
+    posterImage: '',
+  });
+
+  const [pinForm, setPinForm] = useState({
+    title: '',
+    board: 'Nature Scape',
+    specs: '',
+    emoji: '🌿',
+    image: '',
+  });
+
+  const [mktForm, setMktForm] = useState({
+    title: '',
+    category: 'Live Plant Bundles',
+    price: '499',
+    originalPrice: '699',
+    city: myPersona.city,
+    badge: 'Creator Direct',
+    investmentNote: '',
+    description: '',
+    emoji: '🌿',
+    image: '',
+  });
+
   if (!open) return null;
 
-  const handleImagePick = (e) => {
+  const pickImage = (onDataUrl) => (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 1_800_000) {
@@ -35,221 +71,342 @@ export default function ComposeModal({ open, onClose, onCreated }) {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setForm((prev) => ({ ...prev, coverImage: reader.result }));
-      }
+      if (typeof reader.result === 'string') onDataUrl(reader.result);
     };
     reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.content.trim()) return;
-    const created = createPost(form);
-    setForm({
-      title: '',
-      author: '',
-      authorCity: '',
-      category: 'Tank Journals',
-      tankSize: '',
-      lighting: '',
-      co2: 'No CO₂',
-      substrate: '',
-      tags: '',
-      recommendedPlants: 'Anubias, Moss',
-      excerpt: '',
-      content: '',
-      coverEmoji: '🌿',
-      coverImage: '',
-    });
-    onClose();
-    if (onCreated) onCreated(created);
+    if (mode === 'post') {
+      const created = createPost({ ...postForm, author: myPersona.name, authorCity: myPersona.city });
+      onClose();
+      onCreated?.('post', created);
+    } else if (mode === 'reel') {
+      const created = createReel(reelForm);
+      onClose();
+      onCreated?.('reel', created);
+    } else if (mode === 'pin') {
+      const created = createPin(pinForm);
+      onClose();
+      onCreated?.('pin', created);
+    } else if (mode === 'market') {
+      const created = createListing(mktForm);
+      onClose();
+      onCreated?.('market', created);
+    }
   };
+
+  const modes = [
+    { id: 'post', label: 'Blog / Substack', icon: Newspaper },
+    { id: 'reel', label: 'Aquarium Reel', icon: Film },
+    { id: 'pin', label: 'Pin Scape', icon: LayoutGrid },
+    { id: 'market', label: 'Sell / Investment', icon: ShoppingBag },
+  ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl glass-card p-5 sm:p-7 shadow-2xl space-y-4">
+      <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={onClose} />
+      <div className="relative z-10 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl neu-surface p-5 sm:p-7 shadow-2xl space-y-4">
         <div className="flex items-center justify-between gap-3 border-b border-[#DDE7E1] pb-3">
           <div>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F2EC] px-2.5 py-0.5 text-[10px] font-extrabold text-[#0D5C46]">
-              <Sparkles className="h-3 w-3" /> Community Aquascape Composer
+              <Sparkles className="h-3 w-3" /> Publishing as {myPersona.avatarEmoji} {myPersona.name}
             </span>
             <h2 className="font-display mt-1 text-xl font-bold text-[#0B3B2E]">
-              Share Your Tank Journal or Plant Guide
+              Create &amp; Compete on Blogina
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close composer"
-            className="rounded-xl p-2 text-[#4F6B5E] hover:bg-[#EFF7F3]"
+            className="neu-btn rounded-xl p-2 text-[#4F6B5E]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
+        {/* Mode Switcher */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 neu-inset rounded-2xl p-1.5">
+          {modes.map((m) => {
+            const Icon = m.icon;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMode(m.id)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-extrabold transition ${
+                  mode === m.id ? 'neu-btn-primary text-white' : 'text-[#355246] hover:bg-white/60'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block font-bold text-[#355246]">Your Name *</label>
+          {mode === 'post' && (
+            <>
               <input
                 required
                 type="text"
-                placeholder="e.g. Aarav Shah"
-                value={form.author}
-                onChange={(e) => setForm({ ...form, author: e.target.value })}
-                className="w-full rounded-xl border border-[#D4E2DA] bg-white px-3 py-2"
+                placeholder="Headline (e.g. How I Stopped Hair Algae in My 60cm Mumbai Tank)"
+                value={postForm.title}
+                onChange={(e) => setPostForm({ ...postForm, title: e.target.value })}
+                className="w-full rounded-xl border px-3.5 py-2.5 font-bold"
               />
-            </div>
-            <div>
-              <label className="mb-1 block font-bold text-[#355246]">City / Region</label>
-              <input
-                type="text"
-                placeholder="e.g. Mumbai / Bengaluru / Dubai"
-                value={form.authorCity}
-                onChange={(e) => setForm({ ...form, authorCity: e.target.value })}
-                className="w-full rounded-xl border border-[#D4E2DA] bg-white px-3 py-2"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block font-bold text-[#355246]">Headline *</label>
-            <input
-              required
-              type="text"
-              placeholder="e.g. My 45cm Low-Tech Driftwood & Anubias Setup — 60 Day Update"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full rounded-xl border border-[#D4E2DA] bg-white px-3 py-2 font-bold"
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block font-bold text-[#355246]">Category</label>
-              <select
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full rounded-xl border border-[#D4E2DA] bg-white px-3 py-2 font-semibold"
-              >
-                {BLOG_CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block font-bold text-[#355246]">Badge Icon</label>
-              <div className="flex flex-wrap gap-1.5">
-                {EMOJI_OPTIONS.map((em) => (
-                  <button
-                    key={em}
-                    type="button"
-                    onClick={() => setForm({ ...form, coverEmoji: em })}
-                    className={`rounded-lg border px-2 py-1 text-sm ${
-                      form.coverEmoji === em
-                        ? 'border-[#0D5C46] bg-[#E6F2EC]'
-                        : 'border-[#D4E2DA] bg-white'
-                    }`}
-                  >
-                    {em}
-                  </button>
-                ))}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={postForm.category}
+                  onChange={(e) => setPostForm({ ...postForm, category: e.target.value })}
+                  className="rounded-xl border px-3 py-2 font-semibold"
+                >
+                  {BLOG_CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <div className="flex flex-wrap items-center gap-1">
+                  {EMOJI_OPTIONS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => setPostForm({ ...postForm, coverEmoji: em })}
+                      className={`rounded-lg border px-2 py-1 text-sm ${
+                        postForm.coverEmoji === em ? 'border-[#0284C7] bg-sky-50' : 'bg-white'
+                      }`}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          </div>
-
-          <div className="grid gap-2 sm:grid-cols-4">
-            <input
-              type="text"
-              placeholder="Tank Size (e.g. 60cm)"
-              value={form.tankSize}
-              onChange={(e) => setForm({ ...form, tankSize: e.target.value })}
-              className="rounded-xl border border-[#D4E2DA] bg-white px-3 py-2"
-            />
-            <input
-              type="text"
-              placeholder="Lighting (e.g. 18W LED)"
-              value={form.lighting}
-              onChange={(e) => setForm({ ...form, lighting: e.target.value })}
-              className="rounded-xl border border-[#D4E2DA] bg-white px-3 py-2"
-            />
-            <input
-              type="text"
-              placeholder="CO₂ (e.g. No CO₂)"
-              value={form.co2}
-              onChange={(e) => setForm({ ...form, co2: e.target.value })}
-              className="rounded-xl border border-[#D4E2DA] bg-white px-3 py-2"
-            />
-            <input
-              type="text"
-              placeholder="Substrate (e.g. River Sand)"
-              value={form.substrate}
-              onChange={(e) => setForm({ ...form, substrate: e.target.value })}
-              className="rounded-xl border border-[#D4E2DA] bg-white px-3 py-2"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block font-bold text-[#355246]">Short Summary</label>
-            <input
-              type="text"
-              placeholder="1–2 lines shown on the community feed card..."
-              value={form.excerpt}
-              onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-              className="w-full rounded-xl border border-[#D4E2DA] bg-white px-3 py-2"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block font-bold text-[#355246]">Your Aquascape Story / Care Notes *</label>
-            <textarea
-              required
-              rows={5}
-              placeholder="Share what worked, plant list, dosing schedule, algae tips, or questions for the community..."
-              value={form.content}
-              onChange={(e) => setForm({ ...form, content: e.target.value })}
-              className="w-full rounded-xl border border-[#D4E2DA] bg-white px-3 py-2 leading-relaxed"
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block font-bold text-[#355246]">Tags (comma separated)</label>
+              <div className="grid gap-2 sm:grid-cols-4">
+                <input
+                  type="text"
+                  placeholder="Tank Size"
+                  value={postForm.tankSize}
+                  onChange={(e) => setPostForm({ ...postForm, tankSize: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+                <input
+                  type="text"
+                  placeholder="Lighting"
+                  value={postForm.lighting}
+                  onChange={(e) => setPostForm({ ...postForm, lighting: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+                <input
+                  type="text"
+                  placeholder="CO₂"
+                  value={postForm.co2}
+                  onChange={(e) => setPostForm({ ...postForm, co2: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+                <input
+                  type="text"
+                  placeholder="Substrate"
+                  value={postForm.substrate}
+                  onChange={(e) => setPostForm({ ...postForm, substrate: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+              </div>
               <input
                 type="text"
-                placeholder="e.g. low-tech, shrimp, driftwood"
-                value={form.tags}
-                onChange={(e) => setForm({ ...form, tags: e.target.value })}
-                className="w-full rounded-xl border border-[#D4E2DA] bg-white px-3 py-2"
+                placeholder="Short summary for Substack/Medium feed cards..."
+                value={postForm.excerpt}
+                onChange={(e) => setPostForm({ ...postForm, excerpt: e.target.value })}
+                className="w-full rounded-xl border px-3 py-2"
               />
-            </div>
-            <div>
-              <label className="mb-1 block font-bold text-[#355246]">Optional Tank Photo</label>
-              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#9EC5B2] bg-[#FAFDFB] px-3 py-2 font-semibold text-[#0D5C46] hover:bg-[#EFF7F3]">
+              <textarea
+                required
+                rows={5}
+                placeholder="Write your aquascape story, Q&A fix, or newsletter dispatch..."
+                value={postForm.content}
+                onChange={(e) => setPostForm({ ...postForm, content: e.target.value })}
+                className="w-full rounded-xl border px-3 py-2 leading-relaxed"
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  placeholder="Tags (e.g. low-tech, algae, shrimp)"
+                  value={postForm.tags}
+                  onChange={(e) => setPostForm({ ...postForm, tags: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#0D5C46]/40 bg-[#FAFDFB] px-3 py-2 font-semibold text-[#0D5C46]">
+                  <ImagePlus className="h-4 w-4" />
+                  <span>{postForm.coverImage ? 'Cover attached ✓' : 'Attach tank photo'}</span>
+                  <input type="file" accept="image/*" onChange={pickImage((img) => setPostForm({ ...postForm, coverImage: img }))} className="hidden" />
+                </label>
+              </div>
+            </>
+          )}
+
+          {mode === 'reel' && (
+            <>
+              <input
+                required
+                type="text"
+                placeholder="Reel Hook Title (e.g. Morning CO₂ Pearling in My 2ft Jungle!)"
+                value={reelForm.title}
+                onChange={(e) => setReelForm({ ...reelForm, title: e.target.value })}
+                className="w-full rounded-xl border px-3.5 py-2.5 font-bold"
+              />
+              <textarea
+                required
+                rows={3}
+                placeholder="Short engaging caption describing your single aquarium reel..."
+                value={reelForm.caption}
+                onChange={(e) => setReelForm({ ...reelForm, caption: e.target.value })}
+                className="w-full rounded-xl border px-3 py-2"
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={reelForm.sceneTheme}
+                  onChange={(e) => setReelForm({ ...reelForm, sceneTheme: e.target.value })}
+                  className="rounded-xl border px-3 py-2 font-semibold"
+                >
+                  <option value="emerald">Emerald Nature Tank Scene</option>
+                  <option value="ocean">Ocean Blue Driftwood Scene</option>
+                  <option value="lotus">Ruby Lotus Pond Scene</option>
+                  <option value="ruby">Red Shrimp Botanical Scene</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Species Tags (comma separated)"
+                  value={reelForm.speciesTags}
+                  onChange={(e) => setReelForm({ ...reelForm, speciesTags: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  placeholder="Shoppable Product Linked to Reel (optional)"
+                  value={reelForm.linkedProductTitle}
+                  onChange={(e) => setReelForm({ ...reelForm, linkedProductTitle: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+                <input
+                  type="number"
+                  placeholder="Price ₹ (optional)"
+                  value={reelForm.linkedPrice}
+                  onChange={(e) => setReelForm({ ...reelForm, linkedPrice: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#0284C7]/40 bg-[#FAFDFB] px-3 py-2.5 font-semibold text-[#0284C7]">
                 <ImagePlus className="h-4 w-4" />
-                <span>{form.coverImage ? 'Photo attached ✓ (tap to change)' : 'Upload tank photo (<1.8MB)'}</span>
-                <input type="file" accept="image/*" onChange={handleImagePick} className="hidden" />
+                <span>{reelForm.posterImage ? 'Reel background photo attached ✓' : 'Optional: Upload tank snapshot for Reel backdrop'}</span>
+                <input type="file" accept="image/*" onChange={pickImage((img) => setReelForm({ ...reelForm, posterImage: img }))} className="hidden" />
               </label>
-            </div>
-          </div>
+            </>
+          )}
+
+          {mode === 'pin' && (
+            <>
+              <input
+                required
+                type="text"
+                placeholder="Pin Title (e.g. Basalt Rock Island + Anubias Layout)"
+                value={pinForm.title}
+                onChange={(e) => setPinForm({ ...pinForm, title: e.target.value })}
+                className="w-full rounded-xl border px-3.5 py-2.5 font-bold"
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={pinForm.board}
+                  onChange={(e) => setPinForm({ ...pinForm, board: e.target.value })}
+                  className="rounded-xl border px-3 py-2 font-semibold"
+                >
+                  {PIN_BOARDS.filter((b) => b !== 'All Pins').map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  placeholder="Tank Specs (e.g. 60cm · River Sand)"
+                  value={pinForm.specs}
+                  onChange={(e) => setPinForm({ ...pinForm, specs: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#0D5C46]/40 bg-[#FAFDFB] px-3 py-2.5 font-semibold text-[#0D5C46]">
+                <ImagePlus className="h-4 w-4" />
+                <span>{pinForm.image ? 'Pin image attached ✓' : 'Upload aquascape photo for Pinterest board'}</span>
+                <input type="file" accept="image/*" onChange={pickImage((img) => setPinForm({ ...pinForm, image: img }))} className="hidden" />
+              </label>
+            </>
+          )}
+
+          {mode === 'market' && (
+            <>
+              <input
+                required
+                type="text"
+                placeholder="Listing Title (e.g. Cycled 45cm Driftwood Scape or 10 Anubias Cuttings)"
+                value={mktForm.title}
+                onChange={(e) => setMktForm({ ...mktForm, title: e.target.value })}
+                className="w-full rounded-xl border px-3.5 py-2.5 font-bold"
+              />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <select
+                  value={mktForm.category}
+                  onChange={(e) => setMktForm({ ...mktForm, category: e.target.value })}
+                  className="rounded-xl border px-3 py-2 font-semibold"
+                >
+                  {MARKET_CATEGORIES.filter((c) => c !== 'All Listings').map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <input
+                  required
+                  type="number"
+                  placeholder="Price (₹)"
+                  value={mktForm.price}
+                  onChange={(e) => setMktForm({ ...mktForm, price: e.target.value })}
+                  className="rounded-xl border px-3 py-2 font-bold"
+                />
+                <input
+                  type="text"
+                  placeholder="City & Shipping"
+                  value={mktForm.city}
+                  onChange={(e) => setMktForm({ ...mktForm, city: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+              </div>
+              <input
+                type="text"
+                placeholder="Personal Investment Value Note (e.g. Self-breeding colony / 30-day care support)"
+                value={mktForm.investmentNote}
+                onChange={(e) => setMktForm({ ...mktForm, investmentNote: e.target.value })}
+                className="w-full rounded-xl border px-3 py-2"
+              />
+              <textarea
+                required
+                rows={3}
+                placeholder="Describe plants, livestock, or custom build details..."
+                value={mktForm.description}
+                onChange={(e) => setMktForm({ ...mktForm, description: e.target.value })}
+                className="w-full rounded-xl border px-3 py-2"
+              />
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#0D5C46]/40 bg-[#FAFDFB] px-3 py-2.5 font-semibold text-[#0D5C46]">
+                <ImagePlus className="h-4 w-4" />
+                <span>{mktForm.image ? 'Listing photo attached ✓' : 'Attach product / tank photo'}</span>
+                <input type="file" accept="image/*" onChange={pickImage((img) => setMktForm({ ...mktForm, image: img }))} className="hidden" />
+              </label>
+            </>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="neu-btn rounded-xl border px-4 py-2 font-extrabold text-[#355246]"
-            >
+            <button type="button" onClick={onClose} className="neu-btn rounded-xl border px-4 py-2 font-extrabold text-[#355246]">
               Cancel
             </button>
-            <button
-              type="submit"
-              className="neu-btn-primary rounded-xl px-5 py-2 font-extrabold text-white"
-            >
-              Publish to Blogina →
+            <button type="submit" className="neu-btn-primary rounded-xl px-5 py-2 font-extrabold text-white">
+              Publish Live →
             </button>
           </div>
         </form>
