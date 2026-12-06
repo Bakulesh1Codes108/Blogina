@@ -4,12 +4,15 @@ import { BlogProvider, useBlog } from './context/BlogContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ComposeModal from './components/ComposeModal';
+import SuggestionsModal from './components/SuggestionsModal';
 import HomePage from './pages/HomePage';
 import PostDetailPage from './pages/PostDetailPage';
 import ReelsPage from './pages/ReelsPage';
 import PinsPage from './pages/PinsPage';
 import MarketplacePage from './pages/MarketplacePage';
 import PersonaPage from './pages/PersonaPage';
+import AdminPage from './pages/AdminPage';
+import { attachGlobalClickTracker, trackEvent } from './utils/analytics';
 
 function ToastBanner() {
   const { toast } = useBlog();
@@ -29,18 +32,32 @@ function ToastBanner() {
 
 function AppShell() {
   const [composeState, setComposeState] = useState({ open: false, mode: 'post' });
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   useEffect(() => {
+    return attachGlobalClickTracker();
+  }, []);
+
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
+    trackEvent('navigation', 'page_view', pathname || '/');
   }, [pathname]);
 
-  const openCompose = (mode = 'post') => setComposeState({ open: true, mode });
+  const openCompose = (mode = 'post') => {
+    trackEvent('composer', 'open_composer', mode);
+    setComposeState({ open: true, mode });
+  };
+
+  const openSuggestions = () => {
+    trackEvent('repo_feedback', 'open_suggestions_modal', 'Repo & Ideas');
+    setSuggestionsOpen(true);
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar onOpenCompose={openCompose} />
+      <Navbar onOpenCompose={openCompose} onOpenSuggestions={openSuggestions} />
       <ToastBanner />
       <main className="flex-1">
         <Routes>
@@ -51,10 +68,11 @@ function AppShell() {
           <Route path="/marketplace" element={<MarketplacePage onOpenCompose={openCompose} />} />
           <Route path="/account" element={<PersonaPage onOpenCompose={openCompose} />} />
           <Route path="/creator/:handle" element={<PersonaPage onOpenCompose={openCompose} />} />
+          <Route path="/admin" element={<AdminPage onOpenSuggestions={openSuggestions} />} />
           <Route path="*" element={<HomePage onOpenCompose={openCompose} />} />
         </Routes>
       </main>
-      <Footer />
+      <Footer onOpenSuggestions={openSuggestions} />
       <ComposeModal
         open={composeState.open}
         initialMode={composeState.mode}
@@ -66,6 +84,7 @@ function AppShell() {
           else if (mode === 'market') navigate('/marketplace');
         }}
       />
+      <SuggestionsModal open={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} />
     </div>
   );
 }

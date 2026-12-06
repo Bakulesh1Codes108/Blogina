@@ -26,6 +26,42 @@ export const MARKET_CATEGORIES = [
   'Hardscape & Lotus',
 ];
 
+export const REPO_URL = 'https://github.com/Bakulesh1Codes108/Blogina';
+
+export const VIRAL_REEL_HASHTAGS = [
+  '#AquascapingIndia',
+  '#PlantedTank',
+  '#NoCO2Aquascape',
+  '#MoonStarAqua',
+  '#BowlLotus',
+  '#ShrimpTank',
+  '#AquariumReels',
+  '#MumbaiAquascaping',
+];
+
+export const SEED_SUGGESTIONS = [
+  {
+    id: 'sug-1',
+    type: 'Feature Idea',
+    title: 'Weekly Aquarium Photo Contest with Store Discount Coupons',
+    details: 'Top voted single reel or pin every Sunday wins a ₹150 plant voucher on MoonStar Cart Aqua.',
+    author: 'Siddharth Deshmukh',
+    votes: 14,
+    status: 'Planned',
+    createdAt: '2026-12-04T10:00:00Z',
+  },
+  {
+    id: 'sug-2',
+    type: 'Aquascape Topic',
+    title: 'Monsoon Water TDS & Chlorine Changes Across Indian Cities',
+    details: 'Guide comparing Mumbai, Pune, Bengaluru, and Delhi tap water TDS swings for shrimp keepers.',
+    author: 'Kavya Menon',
+    votes: 9,
+    status: 'Open',
+    createdAt: '2026-12-05T14:30:00Z',
+  },
+];
+
 export const SEED_PERSONAS = [
   {
     handle: 'moonstaraqua',
@@ -343,6 +379,9 @@ export const SEED_REELS = [
     audioTag: 'Ambient Water & Bubbles',
     sceneTheme: 'emerald',
     speciesTags: ['Anubias Nana', 'Red Root Floaters', 'Harlequin Rasbora'],
+    fbInstaHashtags: ['#AquascapingIndia', '#PlantedTank', '#NoCO2Aquascape', '#MoonStarAqua'],
+    fbReelUrl: 'https://www.facebook.com/reel/',
+    igReelUrl: 'https://www.instagram.com/reels/',
     authorHandle: 'moonstaraqua',
     author: 'MoonStar Nursery Hub',
     city: 'Mumbai',
@@ -360,6 +399,9 @@ export const SEED_REELS = [
     audioTag: 'Lo-fi Aquascape Beats',
     sceneTheme: 'ruby',
     speciesTags: ['Red Cherry Shrimp', 'Christmas Moss', 'Indian Almond Leaf'],
+    fbInstaHashtags: ['#ShrimpTank', '#AquariumReels', '#AquascapingIndia', '#NanoCube'],
+    fbReelUrl: '',
+    igReelUrl: 'https://www.instagram.com/reels/',
     authorHandle: 'kavyashrimps',
     author: 'Kavya Menon',
     city: 'Bengaluru',
@@ -377,6 +419,9 @@ export const SEED_REELS = [
     audioTag: 'Morning Balcony Breeze',
     sceneTheme: 'lotus',
     speciesTags: ['Bowl Lotus Tuber', 'Medaka Rice Fish', 'Clay Loam'],
+    fbInstaHashtags: ['#BowlLotus', '#MumbaiAquascaping', '#MoonStarAqua', '#BalconyGarden'],
+    fbReelUrl: 'https://www.facebook.com/reel/',
+    igReelUrl: '',
     authorHandle: 'moonstaraqua',
     author: 'MoonStar Nursery Hub',
     city: 'Dahisar East',
@@ -394,6 +439,9 @@ export const SEED_REELS = [
     audioTag: 'Original Timelapse Audio',
     sceneTheme: 'ocean',
     speciesTags: ['Amano Shrimp', 'Nerite Snail', 'Java Fern'],
+    fbInstaHashtags: ['#PlantedTank', '#AquariumReels', '#AlgaeControl', '#AquascapingIndia'],
+    fbReelUrl: '',
+    igReelUrl: '',
     authorHandle: 'vikramalgae',
     author: 'Vikramaditya Rao',
     city: 'Hyderabad',

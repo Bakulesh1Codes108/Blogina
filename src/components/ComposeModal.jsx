@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, ImagePlus, Sparkles, Newspaper, Film, LayoutGrid, ShoppingBag } from 'lucide-react';
-import { BLOG_CATEGORIES, MARKET_CATEGORIES, PIN_BOARDS } from '../data/communityData';
+import { BLOG_CATEGORIES, MARKET_CATEGORIES, PIN_BOARDS, VIRAL_REEL_HASHTAGS } from '../data/communityData';
 import { useBlog } from '../context/BlogContext';
 
 const EMOJI_OPTIONS = ['🌿', '🪷', '🦐', '🪵', '💎', '🌱', '🐟', '🧪'];
@@ -33,6 +33,9 @@ export default function ComposeModal({ open, initialMode = 'post', onClose, onCr
     caption: '',
     sceneTheme: 'emerald',
     speciesTags: 'Anubias Nana, Red Cherry Shrimp',
+    fbInstaHashtags: '#AquascapingIndia #PlantedTank #MoonStarAqua',
+    fbReelUrl: '',
+    igReelUrl: '',
     linkedProductTitle: '',
     linkedPrice: '499',
     audioTag: 'Ambient Tank Bubbles',
@@ -281,6 +284,47 @@ export default function ComposeModal({ open, initialMode = 'post', onClose, onCr
                   onChange={(e) => setReelForm({ ...reelForm, speciesTags: e.target.value })}
                   className="rounded-xl border px-3 py-2"
                 />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="url"
+                  placeholder="Facebook Reel URL (optional, free link/embed)"
+                  value={reelForm.fbReelUrl}
+                  onChange={(e) => setReelForm({ ...reelForm, fbReelUrl: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+                <input
+                  type="url"
+                  placeholder="Instagram Reel URL (optional, free cross-link)"
+                  value={reelForm.igReelUrl}
+                  onChange={(e) => setReelForm({ ...reelForm, igReelUrl: e.target.value })}
+                  className="rounded-xl border px-3 py-2"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <input
+                  type="text"
+                  placeholder="FB & Instagram Viral Hashtags (e.g. #AquascapingIndia #BowlLotus)"
+                  value={reelForm.fbInstaHashtags}
+                  onChange={(e) => setReelForm({ ...reelForm, fbInstaHashtags: e.target.value })}
+                  className="w-full rounded-xl border px-3 py-2 font-semibold text-[#0284C7]"
+                />
+                <div className="flex flex-wrap gap-1">
+                  {VIRAL_REEL_HASHTAGS.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        if (!reelForm.fbInstaHashtags.includes(tag)) {
+                          setReelForm({ ...reelForm, fbInstaHashtags: `${reelForm.fbInstaHashtags} ${tag}`.trim() });
+                        }
+                      }}
+                      className="rounded-full bg-[#EFF7F3] px-2.5 py-0.5 text-[10px] font-bold text-[#0D5C46] hover:bg-[#D1FAE5]"
+                    >
+                      + {tag}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <input

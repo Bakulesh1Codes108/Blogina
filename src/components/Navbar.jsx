@@ -10,12 +10,14 @@ import {
   ShoppingBag,
   Newspaper,
   UserCheck,
+  GitBranch,
+  BarChart3,
 } from 'lucide-react';
 import MoonstarLogo from './MoonstarLogo';
 import { useBlog } from '../context/BlogContext';
 import { WHATSAPP_COMMUNITY_URL } from '../utils/storeBridge';
 
-export default function Navbar({ onOpenCompose }) {
+export default function Navbar({ onOpenCompose, onOpenSuggestions }) {
   const { storeUrl, theme, toggleTheme, myPersona, reels, listings } = useBlog();
   const location = useLocation();
 
@@ -104,29 +106,39 @@ export default function Navbar({ onOpenCompose }) {
             )}
           </button>
 
+          <button
+            type="button"
+            onClick={onOpenSuggestions}
+            title="GitHub Repo & Community Suggestions"
+            className="neu-btn inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-extrabold text-[#0B3B2E] whitespace-nowrap"
+          >
+            <GitBranch className="h-3.5 w-3.5 text-[#0284C7]" />
+            <span className="hidden sm:inline">Repo &amp; Ideas</span>
+          </button>
+
+          <Link
+            to="/admin"
+            title="Admin Metrics & Behavior Logs"
+            className="neu-btn inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-extrabold text-[#0B3B2E] whitespace-nowrap"
+          >
+            <BarChart3 className="h-3.5 w-3.5 text-[#0D5C46]" />
+            <span className="hidden md:inline">Admin</span>
+          </Link>
+
           {storeUrl && (
             <a
               href={storeUrl}
-              className="neu-btn hidden sm:inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#0B3B2E]"
+              className="neu-btn hidden xl:inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#0B3B2E]"
             >
               <Store className="h-3.5 w-3.5 text-[#0D5C46]" />
               <span>Storefront</span>
             </a>
           )}
 
-          <Link
-            to="/account"
-            title="Switch or edit your Persona"
-            className="neu-btn hidden xl:inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold text-[#0B3B2E] whitespace-nowrap"
-          >
-            <span>{myPersona.avatarEmoji}</span>
-            <span>{myPersona.name}</span>
-          </Link>
-
           <button
             type="button"
             onClick={() => onOpenCompose('post')}
-            className="neu-btn-emerald inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white"
+            className="neu-btn-emerald inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold text-white whitespace-nowrap"
           >
             <PenSquare className="h-3.5 w-3.5" />
             <span>Create / Sell</span>

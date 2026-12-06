@@ -5,8 +5,10 @@ import {
   SEED_PINS,
   SEED_POSTS,
   SEED_REELS,
+  SEED_SUGGESTIONS,
 } from '../data/communityData';
 import { resolveStoreUrl } from '../utils/storeBridge';
+import { trackEvent } from '../utils/analytics';
 
 const BlogContext = createContext(null);
 
@@ -14,6 +16,8 @@ const KEY_POSTS = 'blogina_community_posts_v2';
 const KEY_REELS = 'blogina_community_reels_v2';
 const KEY_PINS = 'blogina_community_pins_v2';
 const KEY_MARKET = 'blogina_community_market_v2';
+const KEY_SUGGESTIONS = 'blogina_community_suggestions_v1';
+const KEY_SUGGESTION_VOTES = 'blogina_suggestion_votes_v1';
 const KEY_PERSONA = 'blogina_my_persona_v2';
 const KEY_SUBS = 'blogina_subscriptions_v2';
 const KEY_LIKES = 'blogina_likes_v2';
@@ -76,6 +80,8 @@ export function BlogProvider({ children }) {
   const [customReels, setCustomReels] = useState(() => readJson(KEY_REELS, []));
   const [customPins, setCustomPins] = useState(() => readJson(KEY_PINS, []));
   const [customListings, setCustomListings] = useState(() => readJson(KEY_MARKET, []));
+  const [customSuggestions, setCustomSuggestions] = useState(() => readJson(KEY_SUGGESTIONS, []));
+  const [suggestionVotes, setSuggestionVotes] = useState(() => readJson(KEY_SUGGESTION_VOTES, {}));
   const [remoteStorePosts, setRemoteStorePosts] = useState([]);
 
   const [subscribedHandles, setSubscribedHandles] = useState(() => readJson(KEY_SUBS, { moonstaraqua: true }));
@@ -230,6 +236,7 @@ export function BlogProvider({ children }) {
       const next = { ...prev, [handle]: !prev[handle] };
       if (!next[handle]) delete next[handle];
       localStorage.setItem(KEY_SUBS, JSON.stringify(next));
+      trackEvent('social', next[handle] ? 'subscribe' : 'unsubscribe', `@${handle}`);
       showToast(next[handle] ? `Subscribed to @${handle} newsletter & feed!` : `Unsubscribed from @${handle}`);
       return next;
     });
@@ -240,6 +247,7 @@ export function BlogProvider({ children }) {
       const next = { ...prev, [postId]: !prev[postId] };
       if (!next[postId]) delete next[postId];
       localStorage.setItem(KEY_LIKES, JSON.stringify(next));
+      trackEvent('blog', next[postId] ? 'like_post' : 'unlike_post', postId);
       return next;
     });
   };
@@ -249,6 +257,7 @@ export function BlogProvider({ children }) {
       const next = { ...prev, [reelId]: !prev[reelId] };
       if (!next[reelId]) delete next[reelId];
       localStorage.setItem(KEY_REEL_LIKES, JSON.stringify(next));
+      trackEvent('reel', next[reelId] ? 'like_reel' : 'unlike_reel', reelId);
       return next;
     });
   };
@@ -367,6 +376,7 @@ export function BlogProvider({ children }) {
       localStorage.setItem(KEY_POSTS, JSON.stringify(next));
       return next;
     });
+    trackEvent('blog', 'publish_post', newPost.title, { category: newPost.category });
     showToast('Published to Blogina Feed!');
     return newPost;
   };
@@ -384,6 +394,12 @@ export function BlogProvider({ children }) {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
+      fbInstaHashtags: String(payload.fbInstaHashtags || '#AquascapingIndia #PlantedTank #MoonStarAqua')
+        .split(/[\s,]+/)
+        .map((t) => (t ? (t.startsWith('#') ? t : `#${t}`) : ''))
+        .filter(Boolean),
+      fbReelUrl: String(payload.fbReelUrl || '').trim(),
+      igReelUrl: String(payload.igReelUrl || '').trim(),
       authorHandle: myPersona.handle,
       author: myPersona.name,
       city: myPersona.city,
@@ -492,10 +508,68 @@ export function BlogProvider({ children }) {
       .slice(0, 3)
       .map((x) => x.per);
 
+    trackEvent('query_solver', 'solve_query', rawQuestion);
     return {
       matchedPosts: matchedPosts.length ? matchedPosts : posts.slice(0, 2),
       matchedExperts,
     };
+  };
+
+  const suggestions = useMemo(() => {
+    const merged = [...customSuggestions, ...SEED_SUGGESTIONS];
+    return merged.map((s) => ({
+      ...s,
+      isVoted: Boolean(suggestionVotes[s.id]),
+      voteCount: (s.votes || 0) + (suggestionVotes[s.id] ? 1 : 0),
+    }));
+  }, [customSuggestions, suggestionVotes]);
+
+  const submitSuggestion = (payload) => {
+    const item = {
+      id: `sug-${Date.now()}`,
+      type: payload.type || 'Feature Idea',
+      title: String(payload.title || '').trim(),
+      details: String(payload.details || '').trim(),
+      author: String(payload.author || '').trim() || myPersona.name,
+      votes: 1,
+      status: 'Open',
+      createdAt: new Date().toISOString(),
+    };
+    if (!item.title) return null;
+    setCustomSuggestions((prev) => {
+      const next = [item, ...prev];
+      localStorage.setItem(KEY_SUGGESTIONS, JSON.stringify(next));
+      return next;
+    });
+    trackEvent('repo_feedback', 'submit_suggestion', item.title, { type: item.type });
+    if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+      fetch('/api/suggestions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item),
+      }).catch(() => {});
+    }
+    showToast('Suggestion saved! Thank you for helping grow Blogina.');
+    return item;
+  };
+
+  const upvoteSuggestion = (id) => {
+    setSuggestionVotes((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      if (!next[id]) delete next[id];
+      localStorage.setItem(KEY_SUGGESTION_VOTES, JSON.stringify(next));
+      trackEvent('repo_feedback', 'upvote_suggestion', id);
+      return next;
+    });
+  };
+
+  const updateSuggestionStatus = (id, status) => {
+    setCustomSuggestions((prev) => {
+      const next = prev.map((s) => (s.id === id ? { ...s, status } : s));
+      localStorage.setItem(KEY_SUGGESTIONS, JSON.stringify(next));
+      return next;
+    });
+    showToast(`Suggestion marked ${status}`);
   };
 
   return (
@@ -511,6 +585,7 @@ export function BlogProvider({ children }) {
         reels,
         pins,
         listings,
+        suggestions,
         toggleSubscribe,
         toggleLike,
         toggleReelLike,
@@ -524,6 +599,9 @@ export function BlogProvider({ children }) {
         createListing,
         deletePost,
         findQueryMatches,
+        submitSuggestion,
+        upvoteSuggestion,
+        updateSuggestionStatus,
         toast,
         showToast,
       }}

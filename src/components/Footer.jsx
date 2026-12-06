@@ -1,10 +1,12 @@
 import React from 'react';
-import { Store, MessageCircle, Leaf } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Store, MessageCircle, Leaf, GitBranch, BarChart3 } from 'lucide-react';
 import MoonstarLogo from './MoonstarLogo';
 import { useBlog } from '../context/BlogContext';
 import { WHATSAPP_COMMUNITY_URL, buildWhatsAppLink } from '../utils/storeBridge';
+import { REPO_URL } from '../data/communityData';
 
-export default function Footer() {
+export default function Footer({ onOpenSuggestions }) {
   const { storeUrl } = useBlog();
   const waDesk = buildWhatsAppLink('Hi MoonStar Cart Aqua, I came from the Blogina Aquascaping Community!');
 
@@ -44,6 +46,25 @@ export default function Footer() {
               <a href={waDesk} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-white">
                 <Leaf className="h-3.5 w-3.5 text-[#7EE2B8]" /> Ask Plant Care Desk (+91 9619001470)
               </a>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={onOpenSuggestions}
+                className="inline-flex items-center gap-1.5 font-semibold text-[#7DD3FC] hover:text-white"
+              >
+                <GitBranch className="h-3.5 w-3.5" /> Repo &amp; Submit Suggestions
+              </button>
+            </li>
+            <li>
+              <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-white">
+                <GitBranch className="h-3.5 w-3.5 text-[#7EE2B8]" /> GitHub Source (Blogina)
+              </a>
+            </li>
+            <li>
+              <Link to="/admin" className="inline-flex items-center gap-1.5 font-semibold text-[#7EE2B8] hover:text-white">
+                <BarChart3 className="h-3.5 w-3.5" /> Admin Metrics &amp; Behavior Logs
+              </Link>
             </li>
           </ul>
         </div>
